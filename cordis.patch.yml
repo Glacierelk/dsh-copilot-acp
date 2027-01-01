@@ -1,0 +1,4 @@
+- insert:
+    - id: llm-copilot-acp
+      name: dsh-bundle-copilot-acp
+      inject: [llm, subprocess]
