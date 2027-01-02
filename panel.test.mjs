@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { runInNewContext } from 'node:vm'
+import factory from './client.mjs'
 import { Context } from '@deepseek-ai/cordis'
 import { installPanel } from './remote.mjs'
 
@@ -29,11 +28,9 @@ test('optional panel: real Cordis service and strict settings allowlist', async 
 })
 
 test('client mounts Typert, registers Settings, renders metrics and disables restart when busy', async () => {
-  let bundle, mount, unmount, section, component, detached = false
-  const source = await readFile(new URL('./client.mjs', import.meta.url), 'utf8')
-  runInNewContext(source, { window: { __ModuleLoader__: { load(entry) { bundle = entry } } } })
+  let mount, unmount, section, component, detached = false
   const state = [{ ...snapshot, quota: { percent: 75, limit: 200, checked: Date.now(), unit: 'AI 点数' } }, settings, '', '', '']
-  const plugin = bundle.factory(() => ({
+  const plugin = factory(() => ({
     createElement: (type, props, ...children) => typeof type === 'function' ? type(props) : { type, props, children },
     useState: () => [state.shift(), () => {}], useRef: () => ({}), useEffect() {},
   }))
@@ -48,7 +45,7 @@ test('client mounts Typert, registers Settings, renders metrics and disables res
       } })
     },
   })
-  assert.equal(mount.package, bundle.id)
+  assert.equal(mount.package, 'dsh-bundle-copilot-acp')
   assert.equal(section.label(), 'Copilot ACP')
   assert.equal(mount.descriptors[0].result.create().parse(snapshot), snapshot)
   const tree = component()
@@ -63,10 +60,8 @@ test('client mounts Typert, registers Settings, renders metrics and disables res
 })
 
 test('quota runs once per open, not on status rerenders or when blocked', async () => {
-  let bundle, render, calls = 0, refs, effects, index
-  const source = await readFile(new URL('./client.mjs', import.meta.url), 'utf8')
-  runInNewContext(source, { window: { __ModuleLoader__: { load(entry) { bundle = entry } } } })
-  const plugin = bundle.factory(() => ({
+  let render, calls = 0, refs, effects, index
+  const plugin = factory(() => ({
     createElement: (type, props) => typeof type === 'function' ? type(props) : null,
     useState: () => [index++ === 0 ? { ...snapshot, stats: { blocked: refs.blocked } } : null, () => {}],
     useRef: v => refs[index++] ??= { current: v }, useEffect: fn => effects.push(fn),

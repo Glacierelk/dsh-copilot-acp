@@ -1,6 +1,6 @@
-window.__ModuleLoader__.load({
-  id: 'dsh-bundle-copilot-acp',
-  factory(require) {
+import { installQuota } from './quota-ui.mjs'
+
+export default function factory(require) {
     const { createElement: h, useState, useRef, useEffect } = require('react')
     const pkg = 'dsh-bundle-copilot-acp', namespace = 'copilotAcp'
     const numbers = [
@@ -107,11 +107,10 @@ window.__ModuleLoader__.load({
         return () => mounted.then(dispose => dispose(), () => {})
       }, 'Copilot ACP: mount RPC')
       ctx.inject(['remote:copilotAcp'], scope => {
-        const api = scope['remote:copilotAcp']
+        const api = installQuota(scope, pkg)
         scope.slots.inject('settings.section', () => scope.slots.register({
           name: 'settings.section', id: 'copilot-acp', order: 43, label: () => 'Copilot ACP',
         }, () => h(Panel, { api })))
       })
     } }
-  },
-})
+}
